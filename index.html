@@ -287,4 +287,41 @@ async function shrink(file){const ac=new AudioContext(),a=await ac.decodeAudioDa
 async function delSong(d){const g=songs[d];if(!g||!confirm('ഈ പാട്ട് നീക്കണോ?'))return;aud.pause();
  try{await db.doc('media/song_'+d).delete();await dropParts(d,g)}catch(e){fail(e)}}
 draw();
+</script><script>(()=>{
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},SS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let gal=null;const big=()=>document.body.style.zoom=LS('big',false)?'1.2':'1';
+window.toggleBig=()=>{SS('big',!LS('big',false));big();menu=false;draw()};
+const all2=()=>[...mine,...all];
+window.receipt=id=>{const b=all2().find(x=>x.id===id);if(!b)return;
+ location.href=waLink(`കോട്ടയിൽ ശ്രീ സുബ്രഹ്മണ്യ സ്വാമി ക്ഷേത്രം\n${b.paid?'രസീത്':'ബുക്കിംഗ് സ്ലിപ്പ്'} നം: KT-${b.id.slice(-6).toUpperCase()}\n\n${b.text}\n\nപണം: ${b.paid?'ലഭിച്ചു':'ലഭിച്ചിട്ടില്ല'}`)};
+const book0=window.book;
+window.book=()=>{const p=list()[$('s').value],r={p:p&&p.n,bn:val('bn'),nk:val('nk'),dt:val('dt')};
+ if(r.p&&r.bn&&r.dt>=day()&&val('pm'))SS('rb',[r,...LS('rb',[]).filter(x=>x.p!==r.p||x.bn!==r.bn)].slice(0,8));book0()};
+window.again=i=>{const r=LS('rb',[])[i];if(!r)return;let d=new Date(r.dt+'T12:00');do d.setDate(d.getDate()+27);while(d.toLocaleDateString('en-CA')<day());
+ const k=list().findIndex(x=>x.n===r.p);if(k>=0)$('s').value=k;$('bn').value=r.bn;$('nk').value=r.nk;$('dt').value=d.toLocaleDateString('en-CA');scrollTo(0,0);
+ note='';alert('വിവരങ്ങൾ ചേർത്തു. തീയതി ശരിയാണോ എന്ന് നോക്കി ബുക്ക് ചെയ്യുക.')};
+window.donate=()=>{const a=val('da').replace(/\D/g,''),n=val('dn');if(!+a||!n||!val('dm')){note='പേര്, തുക, പണം നൽകുന്ന രീതി എന്നിവ നൽകുക';return draw()}
+ const text=`സംഭാവന: ${val('dp')} (₹${a})\nപേര്: ${n}\nതീയതി: ${day()}\nഫോൺ: ${user.ph}\nപേയ്മെന്റ്: ${val('dm')==='cash'?'ക്യാഷ് നേരിട്ട്':'UPI'}`;
+ db.collection('bookings').add({uid,text,day:day(),at:Date.now()}).catch(fail);$('da').value='';go('book')};
+window.loadGal=async()=>{try{gal=docs(await db.collection('media').where('g','==',1).get()).sort((a,b)=>b.at-a.at)}catch(e){gal=[];fail(e)}draw()};
+window.openGal=()=>{gal=null;go('gallery');loadGal()};
+window.addGal=f=>{const file=f.files[0];if(!file)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),k=Math.min(1,900/im.width,900/im.height);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ db.doc('media/g_'+Date.now()).set({g:1,at:Date.now(),d:c.toDataURL('image/jpeg',.7)}).then(loadGal).catch(fail)};im.src=URL.createObjectURL(file)};
+window.delGal=id=>{if(confirm('ഈ ഫോട്ടോ നീക്കണോ?'))db.doc('media/'+id).delete().then(loadGal).catch(fail)};
+window.saveNotice=()=>db.doc('config/main').set({notice:val('nt')},{merge:true}).then(()=>{note='സേവ് ചെയ്തു';draw()}).catch(fail);
+const draw0=window.draw;
+window.draw=()=>{if([...document.querySelectorAll('video')].some(v=>!v.paused))return;
+ const mineIds=['da','dn','dp','dm','nt'],keep={},foc=document.activeElement&&document.activeElement.id;mineIds.forEach(i=>{if($(i))keep[i]=$(i).value});
+ draw0();const v=$('v'),add=h=>v.insertAdjacentHTML('beforeend',h);
+ if(user&&tab==='gallery')v.innerHTML='<h2>ഫോട്ടോ ഗാലറി</h2>'+(editor?box('<label>ഫോട്ടോ ചേർക്കുക<input type="file" accept="image/*" onchange="addGal(this)"></label>'):'')+(gal===null?box('ലോഡ് ചെയ്യുന്നു...'):gal.map(g=>box(`<img class="media" style="width:100%" src="${E(g.d)}" alt="">`+(editor?btn(`delGal('${g.id}')`,'നീക്കുക'):''))).join('')||box('ഫോട്ടോകൾ ഇല്ല'));
+ if(user&&tab==='donate')v.innerHTML='<h2>സംഭാവന</h2><select id="dp"><option>അന്നദാനം</option><option>ക്ഷേത്ര നവീകരണം</option><option>ഉത്സവം</option></select>'+inp('dn','പേര്')+inp('da','തുക ₹','inputmode="numeric"')+'<select id="dm"><option value="">പണം നൽകുന്ന രീതി</option><option value="upi">UPI</option><option value="cash">ക്യാഷ് നേരിട്ട്</option></select>'+btn('donate()','സംഭാവന രേഖപ്പെടുത്തുക')+box('UPI തിരഞ്ഞെടുത്താൽ "എന്റെ ബുക്കിംഗ്"-ൽ പണമടയ്ക്കാനുള്ള ബട്ടൺ വരും.');
+ if(user&&tab==='home'&&cfg.notice){const h=v.querySelector('.hero');(h||v.firstElementChild)?.insertAdjacentHTML('beforebegin',`<div class="box" style="border:2px solid var(--gold);font-weight:700">📢 ${E(cfg.notice)}</div>`)}
+ if(user&&tab==='book'){const r=LS('rb',[]);if(r.length)add('<h2>വീണ്ടും ബുക്ക് ചെയ്യാം (മാസ പൂജ)</h2>'+r.map((x,i)=>btn(`again(${i})`,'↻ '+E(x.p)+' — '+E(x.bn))).join(''));
+  v.querySelectorAll('button[onclick^="cancel("]').forEach(x=>x.insertAdjacentHTML('beforebegin',btn(`receipt('${x.getAttribute('onclick').split("'")[1]}')`,'🧾 രസീത്')));
+  v.querySelectorAll('[data-b]').forEach(x=>x.insertAdjacentHTML('beforeend',btn(`receipt('${x.dataset.b}')`,'🧾 രസീത്')))}
+ if(admin&&tab==='admin')add(box('നോട്ടീസ് ബോർഡ്<textarea id="nt" rows="3" placeholder="ഹോം പേജിലെ അറിയിപ്പ് (ഒഴിച്ചിട്ടാൽ കാണില്ല)">'+E(cfg.notice||'')+'</textarea>'+btn('saveNotice()','സേവ്')));
+ const m=v.querySelector('button[onclick="go(\'members\')"]');if(m)m.parentElement.insertAdjacentHTML('beforeend',btn('openGal()','ഫോട്ടോ ഗാലറി')+btn("go('donate')",'സംഭാവന')+btn('toggleBig()',LS('big',false)?'സാധാരണ അക്ഷരം':'വലിയ അക്ഷരം'));
+ for(const i in keep)if($(i))$(i).value=keep[i];if(foc&&mineIds.includes(foc)&&$(foc))$(foc).focus()};
+big();draw();
+})();
 </script><script>document.addEventListener('click',function(e){var a=e.target.closest('a[href^="http"]');if(a){a.target='_blank';a.rel='noopener'}},true)</script></body></html>
